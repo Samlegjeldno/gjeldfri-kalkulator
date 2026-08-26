@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gjeldfri-kalkulator – hvor mye sparer du på å betale litt ekstra?</title>
+<meta name="description" content="Gratis kalkulator som viser hvor mye raskere du blir gjeldfri og hvor mye renter du sparer ved å betale ekstra på lånet hver måned.">
+<style>
+  :root{--navy:#1A3A5C;--green:#00B377;--ink:#243244;--line:#e4e9ee;--bg:#f6f8fa}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  .wrap{max-width:640px;margin:0 auto;padding:28px 18px 56px}
+  header h1{color:var(--navy);font-size:1.55rem;line-height:1.25;margin:.2em 0 .3em}
+  header p{margin:0 0 1.4em;color:#4a5b6d}
+  .kort{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 1px 3px rgba(26,58,92,.05)}
+  label{display:block;font-weight:600;color:var(--navy);margin:14px 0 5px;font-size:.95rem}
+  .rad{display:flex;gap:12px;flex-wrap:wrap}
+  .rad>div{flex:1 1 140px}
+  input{width:100%;padding:11px 12px;border:1px solid #cbd5e0;border-radius:9px;font-size:1rem;font-family:inherit}
+  input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(0,179,119,.15)}
+  small.hint{color:#7a8798;font-weight:400;font-size:.8rem}
+  .svar{margin-top:22px;background:var(--navy);color:#fff;border-radius:12px;padding:20px 22px;text-align:center}
+  .svar .tall{font-size:2rem;font-weight:700;color:#7ff0c8;line-height:1.1}
+  .svar .under{font-size:.9rem;opacity:.85;margin-top:6px}
+  .detalj{margin-top:14px;font-size:.9rem;color:#4a5b6d}
+  .detalj div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+  .detalj div:last-child{border-bottom:none}
+  .advarsel{margin-top:16px;background:#fdecea;color:#a5342a;border-radius:9px;padding:12px 14px;font-size:.9rem;display:none}
+  .info{font-size:.82rem;color:#6b7a8c;margin-top:16px}
+  footer{margin-top:34px;text-align:center;font-size:.9rem;color:#5a6b7d}
+  a{color:var(--navy);font-weight:600;text-decoration:underline;text-decoration-color:var(--green);text-underline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Hvor fort kan du bli gjeldfri?</h1>
+    <p>Litt ekstra hver måned monner mer enn de fleste tror. Legg inn gjelden din, så viser kalkulatoren hvor mange måneder du kutter, og hvor mye renter du sparer, ved å betale et lite ekstrabeløp.</p>
+  </header>
+
+  <div class="kort">
+    <div class="rad">
+      <div>
+        <label for="gjeld">Samlet gjeld <small class="hint">kr</small></label>
+        <input id="gjeld" type="number" inputmode="numeric" value="100000">
+      </div>
+      <div>
+        <label for="rente">Rente <small class="hint">% pr. år</small></label>
+        <input id="rente" type="number" inputmode="decimal" step="0.1" value="15">
+      </div>
+    </div>
+    <div class="rad">
+      <div>
+        <label for="betaling">Betaler i dag <small class="hint">kr pr. måned</small></label>
+        <input id="betaling" type="number" inputmode="numeric" value="3000">
+      </div>
+      <div>
+        <label for="ekstra">Ekstra pr. måned <small class="hint">kr</small></label>
+        <input id="ekstra" type="number" inputmode="numeric" value="1000">
+      </div>
+    </div>
+
+    <div class="advarsel" id="advarsel">Månedsbeløpet er lavere enn rentene som løper. Da vokser gjelden i stedet for å synke, du må betale mer per måned enn rentene utgjør.</div>
+
+    <div class="svar" id="svar">
+      <div class="tall" id="hoved">–</div>
+      <div class="under" id="undertekst"></div>
+    </div>
+
+    <div class="detalj" id="detalj"></div>
+    <p class="info">Tallene er veiledende og bruker annuitetslån (fast månedsbeløp). Ekstra innbetaling går rett til å redusere gjelden, og fordi rentene beregnes av en mindre restgjeld måned for måned, sparer du mer jo tidligere du starter.</p>
+  </div>
+
+  <footer>
+    <p>Laget av <a href="https://samlegjeld.no/">Samle Gjeld</a>. Vil du redusere selve renten også, kan det å <a href="https://samlegjeld.no/">samle smålån til ett lån</a> gjøre hver krone mer effektiv.</p>
+    <p style="font-size:.82rem;color:#8494a4;margin-top:10px">Mer om lån og gjeld hos <a href="https://www.forbrukerradet.no/" rel="noopener">Forbrukerrådet</a>.</p>
+  </footer>
+</div>
+
+<script>
+  ['gjeld','rente','betaling','ekstra'].forEach(function(id){document.getElementById(id).addEventListener('input',regn)});
+
+  function payoff(L,aar,P){
+    var r=aar/100/12;
+    if(r<=0) return {n:Math.ceil(L/P), renter:0};
+    if(P<=r*L) return null;              // dekker ikke rentene
+    var n=Math.ceil(-Math.log(1-r*L/P)/Math.log(1+r));
+    return {n:n, renter:P*n-L};
+  }
+  function kr(x){return Math.round(x).toLocaleString('nb-NO')+' kr';}
+  function mnd(n){
+    var aar=Math.floor(n/12), m=n%12, d=[];
+    if(aar>0) d.push(aar+(aar===1?' år':' år'));
+    if(m>0) d.push(m+' mnd');
+    return d.join(' og ') || '0 mnd';
+  }
+
+  function regn(){
+    var L=+document.getElementById('gjeld').value||0;
+    var rente=+document.getElementById('rente').value||0;
+    var P=+document.getElementById('betaling').value||0;
+    var ekstra=+document.getElementById('ekstra').value||0;
+    var adv=document.getElementById('advarsel');
+    var svar=document.getElementById('svar');
+    var detalj=document.getElementById('detalj');
+    var utan=payoff(L,rente,P);
+    if(L<=0||P<=0||!utan){
+      adv.style.display=(L>0&&P>0&&!utan)?'block':'none';
+      svar.style.display='none'; detalj.innerHTML='';
+      return;
+    }
+    adv.style.display='none'; svar.style.display='block';
+    var med=payoff(L,rente,P+ekstra);
+    var spartMnd=utan.n-med.n;
+    var spartRenter=utan.renter-med.renter;
+
+    document.getElementById('hoved').textContent=spartMnd>0?(mnd(spartMnd)+' raskere'):'Ingen endring';
+    document.getElementById('undertekst').textContent=spartRenter>0?('og '+kr(spartRenter)+' spart i renter'):'legg inn et ekstrabeløp';
+    detalj.innerHTML=
+      '<div><span>Gjeldfri uten ekstra</span><strong>'+mnd(utan.n)+'</strong></div>'+
+      '<div><span>Gjeldfri med +'+kr(ekstra)+'/mnd</span><strong>'+mnd(med.n)+'</strong></div>'+
+      '<div><span>Renter uten ekstra</span><strong>'+kr(utan.renter)+'</strong></div>'+
+      '<div><span>Renter med ekstra</span><strong>'+kr(med.renter)+'</strong></div>';
+  }
+  regn();
+</script>
+</body>
+</html>
